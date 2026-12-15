@@ -69,8 +69,13 @@
             <span title="Slows the pipes">⏱ Slow</span>
             <span title="Bonus points">★ +3</span>
           </div>
+          <label class="name-row">
+            <span>PILOT NAME</span>
+            <input id="playerNameStart" type="text" maxlength="12" placeholder="PILOT" autocomplete="nickname" spellcheck="false" />
+          </label>
           <button class="btn" id="startBtn">PLAY NOW</button>
           <button class="btn btn--ghost" id="leaderboardBtn">🏆 LEADERBOARD</button>
+          <p class="top-strip" id="topStrip">Loading top pilots…</p>
         </div>
 
         <div class="overlay-card hidden" id="gameOverCard">
@@ -116,10 +121,11 @@
       <div class="overlay modal hidden" id="leaderboardOverlay">
         <div class="overlay-card board-card">
           <div class="board-title">TOP PILOTS</div>
-          <div class="board-subtitle">Best score per pilot · top 10</div>
+          <div class="board-subtitle">Live top 10 · best score per pilot</div>
+          <p class="board-status" id="boardStatus">Loading top pilots…</p>
           <div class="board-list" id="boardList"></div>
+          <p class="board-you" id="boardYou" hidden></p>
           <button class="btn" id="closeBoardBtn">CLOSE</button>
-          <button class="board-clear" id="clearBoardBtn">Clear leaderboard</button>
         </div>
       </div>
     </div>
@@ -134,6 +140,7 @@
 
   <div class="sr-only" id="announcer" aria-live="polite"></div>
 
+  <script src="config.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

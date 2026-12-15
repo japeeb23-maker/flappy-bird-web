@@ -1,7 +1,7 @@
 {
   "name": "Flappy Bird — Web Edition",
   "short_name": "Flappy Bird",
-  "description": "A cross-platform Flappy Bird game with themes, power-ups, a day/night sky, and a local leaderboard.",
+  "description": "A cross-platform Flappy Bird game with themes, power-ups, a day/night sky, and a live Supabase leaderboard.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

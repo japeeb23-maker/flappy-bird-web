@@ -42,7 +42,7 @@ Runs in modern browsers on Windows, macOS, Linux, Android, and iOS, on desktop, 
 - Power-ups in the pipe gaps: shield (one free hit), slow-mo, and a +3 bonus
 - Parallax background, scrolling ground, animated bird and pipes
 - Score tracking with a persistent personal best (`localStorage`)
-- Local top-10 leaderboard — one row per pilot with their best score and date
+- Live Supabase leaderboard — every scored run is saved, and the top 10 pilots update by best score
 - Medals for score milestones and a "New Best" notice
 - Particle effects, score pop-ups, milestone callouts, hit flash/shake, WebAudio sound effects, and looping background music
 - On-screen pause control plus keyboard pause, with a dedicated pause menu
@@ -50,9 +50,17 @@ Runs in modern browsers on Windows, macOS, Linux, Android, and iOS, on desktop, 
 - Gradually increasing difficulty
 - Responsive, mobile-friendly layout with high-DPI canvas rendering
 
+## Global leaderboard
+
+Every scored run is saved to Supabase. The leaderboard shows the live top 10 pilots by their best score, and highlights you if you are on it.
+
+Before the first online save, run [`supabase-setup.sql`](supabase-setup.sql) once in the Supabase SQL editor. It only adds the Flappy Bird score table. It does not change other tables in the project.
+
 ## Files
 
 - `index.html` — page structure and overlays
 - `style.css` — styling and responsive layout
 - `game.js` — game loop, physics, rendering, audio, and leaderboard
+- `config.js` — Supabase project URL and publishable key
+- `supabase-setup.sql` — one-time leaderboard table, view, and access rules
 - `manifest.webmanifest`, `icon.svg`, `icon-*.png` — installable web-app metadata and icons

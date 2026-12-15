@@ -137,9 +137,12 @@
   const leaderboardOverlay = document.getElementById("leaderboardOverlay");
   const boardList = document.getElementById("boardList");
   const closeBoardBtn = document.getElementById("closeBoardBtn");
-  const clearBoardBtn = document.getElementById("clearBoardBtn");
   const playerNameInput = document.getElementById("playerName");
+  const playerNameStart = document.getElementById("playerNameStart");
   const rankNote = document.getElementById("rankNote");
+  const boardStatus = document.getElementById("boardStatus");
+  const boardYou = document.getElementById("boardYou");
+  const topStrip = document.getElementById("topStrip");
   const inputHint = document.getElementById("inputHint");
   const playHint = document.getElementById("playHint");
   const controlsHint = document.getElementById("controlsHint");
@@ -394,14 +397,18 @@
   try { best = parseInt(localStorage.getItem("flappy-best") || "0", 10) || 0; } catch (_) {}
   bestScoreEl.textContent = best;
 
-  const LB_KEY = "flappy-leaderboard";
   const NAME_KEY = "flappy-pilot-name";
+  const PLAYER_KEY = "flappy-player-id";
+  const BOARD_CACHE_KEY = "flappy-remote-board";
   const THEME_KEY = "flappy-theme";
   const MAX_ENTRIES = 10;
-  let latestEntryId = null;
   let themeId = "classic";
-
-  try { playerNameInput.value = localStorage.getItem(NAME_KEY) || ""; } catch (_) {}
+  let remoteBoard = [];
+  let ownRank = null;
+  let boardMessage = "Loading top pilots…";
+  let activeRun = null;
+  let saveTimer = 0;
+  let runSeq = 0;
   try {
     const savedTheme = localStorage.getItem(THEME_KEY);
     if (savedTheme && THEMES[savedTheme]) themeId = savedTheme;
@@ -423,122 +430,284 @@
     lastChrome = "";
   }
 
-  function getPilotName() {
-    let saved = "";
-    try { saved = localStorage.getItem(NAME_KEY) || ""; } catch (_) {}
-    const typed = playerNameInput.value.trim().toUpperCase();
-    return (typed || saved || "PILOT").slice(0, 12);
+  function cleanName(value) {
+    return String(value || "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim().slice(0, 12);
   }
 
-  function readEntries() {
+  function getPilotName() {
+    const typed = cleanName(playerNameInput.value || playerNameStart.value);
+    return typed || "PILOT";
+  }
+
+  function playerId() {
     try {
-      const data = JSON.parse(localStorage.getItem(LB_KEY) || "[]");
+      let id = localStorage.getItem(PLAYER_KEY) || "";
+      if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) {
+        id = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : "pilot-" + Date.now().toString(36) + Math.random().toString(36).slice(2));
+        id = id.replace(/[^A-Za-z0-9-]/g, "").slice(0, 64);
+        localStorage.setItem(PLAYER_KEY, id);
+      }
+      return id;
+    } catch (_) {
+      return "pilot-guest-device";
+    }
+  }
+
+  function supabaseConfig() {
+    const cfg = window.SUPABASE_CONFIG || {};
+    const url = String(cfg.url || "").replace(/\/$/, "");
+    const key = String(cfg.anonKey || "");
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || key.length < 20) return null;
+    return { url, key };
+  }
+
+  function cacheBoard(entries) {
+    try { localStorage.setItem(BOARD_CACHE_KEY, JSON.stringify(entries)); } catch (_) {}
+  }
+
+  function readCachedBoard() {
+    try {
+      const data = JSON.parse(localStorage.getItem(BOARD_CACHE_KEY) || "[]");
       if (!Array.isArray(data)) return [];
-      return data
-        .filter((e) => e && Number.isFinite(e.score))
-        .map((e, i) => ({
-          id: e.id ? String(e.id) : "legacy-" + i + "-" + String(e.name || "PILOT") + "-" + String(Math.floor(e.score)),
-          name: String(e.name || "PILOT").trim().toUpperCase().slice(0, 12) || "PILOT",
-          score: Math.max(0, Math.floor(e.score)),
-          date: Number(e.date) || Date.now()
-        }));
+      return data.filter((e) => e && e.id && Number.isFinite(e.score)).slice(0, MAX_ENTRIES);
     } catch (_) {
       return [];
     }
   }
 
-  function dedupeEntries(entries) {
-    const byName = new Map();
-    for (const entry of entries) {
-      const current = byName.get(entry.name);
-      if (!current || entry.score > current.score ||
-          (entry.score === current.score && entry.date < current.date)) {
-        byName.set(entry.name, entry);
-      }
+  async function supabaseFetch(path, options) {
+    const cfg = supabaseConfig();
+    if (!cfg) throw new Error("Supabase is not configured.");
+    const headers = {
+      apikey: cfg.key,
+      Authorization: "Bearer " + cfg.key,
+      Accept: "application/json"
+    };
+    const body = options && options.body;
+    if (body) {
+      headers["Content-Type"] = "application/json";
+      headers.Prefer = "return=minimal";
     }
-    return Array.from(byName.values())
-      .sort((a, b) => b.score - a.score || a.date - b.date)
-      .slice(0, MAX_ENTRIES);
+    const res = await fetch(cfg.url + "/rest/v1/" + path, {
+      method: (options && options.method) || "GET",
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+      keepalive: !!(options && options.keepalive)
+    });
+    if (!res.ok) {
+      let message = res.statusText;
+      try {
+        const payload = await res.json();
+        message = payload.message || payload.error || message;
+        if (payload.code === "PGRST205") message = "Run supabase-setup.sql once in the Supabase SQL editor.";
+      } catch (_) {}
+      const error = new Error(message);
+      error.status = res.status;
+      throw error;
+    }
+    if (res.status === 204) return null;
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
   }
 
-  function loadBoard() { return dedupeEntries(readEntries()); }
-
-  function saveBoard(entries) {
-    try { localStorage.setItem(LB_KEY, JSON.stringify(dedupeEntries(entries))); } catch (_) {}
+  function mapRemote(row) {
+    return {
+      id: String(row.player_id),
+      name: cleanName(row.player_name) || "PILOT",
+      score: Math.max(0, Math.floor(Number(row.score) || 0)),
+      date: Date.parse(row.created_at) || Date.now()
+    };
   }
 
-  function addScore(value) {
-    const name = getPilotName();
-    const entries = readEntries();
-    const existing = entries.find((e) => e.name === name);
-    let id;
-    let improved = true;
-
-    if (existing) {
-      id = existing.id;
-      improved = value > existing.score;
-      if (improved) {
-        existing.score = value;
-        existing.date = Date.now();
-      }
-    } else {
-      id = String(Date.now()) + "-" + Math.floor(Math.random() * 10000);
-      entries.push({ id, name, score: value, date: Date.now() });
+  function paintTopStrip() {
+    if (!remoteBoard.length) {
+      topStrip.textContent = boardMessage || "No pilots on the board yet.";
+      return;
     }
-
-    const board = dedupeEntries(entries);
-    saveBoard(board);
-    latestEntryId = id;
-    const rank = board.findIndex((e) => e.id === id) + 1;
-    return { rank, improved, madeBoard: rank > 0 && rank <= MAX_ENTRIES };
+    topStrip.textContent = remoteBoard.slice(0, 3).map((entry, i) => {
+      return (i + 1) + ". " + entry.name + " " + entry.score;
+    }).join("   ·   ");
   }
 
   function renderBoard() {
-    const entries = loadBoard();
+    boardStatus.textContent = boardMessage;
     boardList.replaceChildren();
+    paintTopStrip();
 
-    if (!entries.length) {
+    if (!remoteBoard.length) {
       const empty = document.createElement("div");
       empty.className = "board-empty";
-      empty.textContent = "No scores yet — be the first pilot!";
+      empty.textContent = boardMessage || "No scores yet — be the first pilot!";
       boardList.appendChild(empty);
-      return;
+    } else {
+      const me = playerId();
+      remoteBoard.forEach((entry, i) => {
+        const mine = entry.id === me;
+        const row = document.createElement("div");
+        row.className = "board-row" + (mine ? " is-latest" : "");
+
+        const rank = document.createElement("span");
+        rank.className = "board-rank";
+        rank.textContent = i === 0 ? "♛" : String(i + 1);
+
+        const name = document.createElement("span");
+        name.className = "board-name";
+        name.textContent = entry.name;
+        if (mine) {
+          const badge = document.createElement("span");
+          badge.className = "you-badge";
+          badge.textContent = "YOU";
+          name.appendChild(badge);
+        }
+
+        const scoreEl = document.createElement("span");
+        scoreEl.className = "board-score";
+        scoreEl.textContent = String(entry.score);
+
+        const date = document.createElement("span");
+        date.className = "board-date";
+        date.textContent = new Date(entry.date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+        row.append(rank, name, scoreEl, date);
+        boardList.appendChild(row);
+      });
     }
 
-    entries.forEach((entry, i) => {
-      const row = document.createElement("div");
-      row.className = "board-row" + (entry.id === latestEntryId ? " is-latest" : "");
+    const me = playerId();
+    const onBoard = remoteBoard.some((entry) => entry.id === me);
+    if (!onBoard && ownRank && ownRank.rank) {
+      boardYou.hidden = false;
+      boardYou.textContent = "You are #" + ownRank.rank + " with " + ownRank.best_score + " as " + getPilotName();
+    } else {
+      boardYou.hidden = true;
+      boardYou.textContent = "";
+    }
+  }
 
-      const rank = document.createElement("span");
-      rank.className = "board-rank";
-      rank.textContent = i === 0 ? "♛" : String(i + 1);
-
-      const name = document.createElement("span");
-      name.className = "board-name";
-      name.textContent = entry.name;
-      if (entry.id === latestEntryId) {
-        const badge = document.createElement("span");
-        badge.className = "you-badge";
-        badge.textContent = "YOU";
-        name.appendChild(badge);
+  async function refreshBoard() {
+    try {
+      const rows = await supabaseFetch(
+        "flappy_leaderboard?select=player_id,player_name,score,created_at&order=score.desc,created_at.asc&limit=" + MAX_ENTRIES
+      );
+      remoteBoard = (rows || []).map(mapRemote);
+      cacheBoard(remoteBoard);
+      boardMessage = remoteBoard.length ? "Updated just now" : "No scores yet — be the first pilot!";
+      try {
+        const rankRows = await supabaseFetch("rpc/flappy_player_rank", {
+          method: "POST",
+          body: { pid: playerId() }
+        });
+        ownRank = rankRows && rankRows[0] ? rankRows[0] : null;
+        if (ownRank && ownRank.best_score > best) {
+          best = ownRank.best_score;
+          bestScoreEl.textContent = best;
+          try { localStorage.setItem("flappy-best", String(best)); } catch (_) {}
+        }
+      } catch (_) {
+        ownRank = null;
       }
+    } catch (error) {
+      if (!remoteBoard.length) remoteBoard = readCachedBoard();
+      const offline = /failed to fetch|networkerror|load failed/i.test(error.message);
+      const message = offline ? "Live leaderboard is unreachable right now." : error.message;
+      boardMessage = remoteBoard.length ? "Showing the last live board. " + message : message;
+    }
+    renderBoard();
+  }
 
-      const scoreEl = document.createElement("span");
-      scoreEl.className = "board-score";
-      scoreEl.textContent = String(entry.score);
+  function showRankNote(text) {
+    rankNote.hidden = !text;
+    rankNote.textContent = text || "";
+  }
 
-      const date = document.createElement("span");
-      date.className = "board-date";
-      date.textContent = new Date(entry.date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  function queueScore(value) {
+    const points = Math.floor(value);
+    if (points <= 0) {
+      showRankNote("");
+      return;
+    }
+    activeRun = { id: ++runSeq, score: points, saved: false, inflight: false, name: "" };
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushScore, 900);
+    showRankNote("Saving score…");
+  }
 
-      row.append(rank, name, scoreEl, date);
-      boardList.appendChild(row);
+  async function insertScore(name, points) {
+    await supabaseFetch("flappy_scores", {
+      method: "POST",
+      body: { player_id: playerId(), player_name: name, score: points },
+      keepalive: true
+    });
+  }
+
+  async function flushScore() {
+    const run = activeRun;
+    if (!run || run.saved || run.inflight || run.score <= 0) return;
+    const name = getPilotName();
+    run.inflight = true;
+    try {
+      await insertScore(name, run.score);
+      run.saved = true;
+      run.name = name;
+      await refreshBoard();
+      const place = ownRank && ownRank.rank ? " · global rank #" + ownRank.rank : "";
+      showRankNote("Score saved" + place);
+      announce("Score saved for " + name + place + ".");
+    } catch (error) {
+      showRankNote("Could not save online. " + error.message);
+    } finally {
+      run.inflight = false;
+    }
+  }
+
+  function syncNameInputs(source) {
+    const name = cleanName(source ? source.value : (playerNameStart.value || playerNameInput.value));
+    playerNameInput.value = name;
+    playerNameStart.value = name;
+    try {
+      if (name) localStorage.setItem(NAME_KEY, name);
+      else localStorage.removeItem(NAME_KEY);
+    } catch (_) {}
+    if (activeRun && !activeRun.saved) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(flushScore, 700);
+    }
+  }
+
+  async function commitName() {
+    syncNameInputs(playerNameInput.value ? playerNameInput : playerNameStart);
+    const run = activeRun;
+    if (run && run.saved && run.name && run.name !== getPilotName() && !run.inflight) {
+      run.inflight = true;
+      try {
+        await insertScore(getPilotName(), run.score);
+        run.name = getPilotName();
+        await refreshBoard();
+      } catch (_) {}
+      run.inflight = false;
+    } else {
+      flushScore();
+    }
+  }
+
+  function bindNameInputs() {
+    let saved = "";
+    try { saved = cleanName(localStorage.getItem(NAME_KEY) || ""); } catch (_) {}
+    playerNameInput.value = saved;
+    playerNameStart.value = saved;
+    [playerNameInput, playerNameStart].forEach((input) => {
+      input.addEventListener("input", () => syncNameInputs(input));
+      input.addEventListener("change", commitName);
+      input.addEventListener("blur", commitName);
     });
   }
 
   function openBoard() {
-    renderBoard();
+    flushScore();
     leaderboardOverlay.classList.remove("hidden");
+    boardMessage = remoteBoard.length ? boardMessage : "Loading top pilots…";
+    renderBoard();
+    refreshBoard();
   }
 
   function closeBoard() {
@@ -822,6 +991,7 @@
   }
 
   function startGame() {
+    flushScore();
     ensureAudio();
     reset();
     state = "playing";
@@ -868,17 +1038,7 @@
     medalEl.dataset.rank = rank;
     medalEl.textContent = icon;
 
-    if (score > 0) {
-      const result = addScore(score);
-      if (result.improved && result.madeBoard) {
-        rankNote.textContent = "🏆 Leaderboard rank #" + result.rank;
-        rankNote.hidden = false;
-      } else {
-        rankNote.hidden = true;
-      }
-    } else {
-      rankNote.hidden = true;
-    }
+    queueScore(score);
   }
 
   function finishDeath() {
@@ -986,14 +1146,6 @@
     btn.addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.blur(); openBoard(); });
   }
   closeBoardBtn.addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.blur(); closeBoard(); });
-  clearBoardBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    e.currentTarget.blur();
-    if (!window.confirm("Clear all leaderboard scores?")) return;
-    saveBoard([]);
-    latestEntryId = null;
-    renderBoard();
-  });
   onPress(leaderboardOverlay, (e) => { if (e.target === leaderboardOverlay) closeBoard(); });
 
   document.querySelectorAll(".theme-chip").forEach((btn) => {
@@ -1005,38 +1157,7 @@
     });
   });
 
-  function persistPilotName() {
-    const name = playerNameInput.value.trim().toUpperCase().slice(0, 12);
-    playerNameInput.value = name;
-    try {
-      if (name) localStorage.setItem(NAME_KEY, name);
-      else localStorage.removeItem(NAME_KEY);
-    } catch (_) {}
-
-    if (!latestEntryId) return;
-    const entries = readEntries();
-    const target = entries.find((e) => e.id === latestEntryId);
-    if (!target) return;
-
-    const newName = name || "PILOT";
-    const duplicate = entries.find((e) => e.id !== target.id && e.name === newName);
-    if (duplicate) {
-      if (target.score > duplicate.score ||
-          (target.score === duplicate.score && target.date < duplicate.date)) {
-        duplicate.score = target.score;
-        duplicate.date = target.date;
-        duplicate.name = newName;
-        latestEntryId = duplicate.id;
-      }
-      const index = entries.indexOf(target);
-      if (index !== -1) entries.splice(index, 1);
-    } else {
-      target.name = newName;
-    }
-    saveBoard(entries);
-  }
-  playerNameInput.addEventListener("change", persistPilotName);
-  playerNameInput.addEventListener("blur", persistPilotName);
+  bindNameInputs();
 
   onPress(overlay, handleFlapInput);
   onPress(canvas, (e) => { if (e.preventDefault) e.preventDefault(); handleFlapInput(e); });
@@ -1049,7 +1170,7 @@
   window.addEventListener("keydown", unlockOnce, { once: true });
 
   window.addEventListener("keydown", (e) => {
-    if (document.activeElement === playerNameInput) return;
+    if (document.activeElement === playerNameInput || document.activeElement === playerNameStart) return;
     if (!leaderboardOverlay.classList.contains("hidden")) {
       if (e.code === "Escape" || e.code === "Enter" || e.code === "Space") {
         e.preventDefault();
@@ -1768,5 +1889,11 @@
   applyTheme(themeId);
   reset();
   showStart();
+  remoteBoard = readCachedBoard();
+  boardMessage = remoteBoard.length ? "Loading live leaderboard…" : "Loading top pilots…";
+  renderBoard();
+  refreshBoard();
+  setInterval(() => { if (!document.hidden) refreshBoard(); }, 10000);
+  window.addEventListener("pagehide", () => { flushScore(); });
   requestAnimationFrame(frame);
 })();
