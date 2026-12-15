@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#4ec0ca" />
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("flappy-theme");
+      if (savedTheme === "sunset" || savedTheme === "midnight" || savedTheme === "candy" || savedTheme === "classic") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+    } catch (e) {}
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -26,7 +34,11 @@
       <div class="flash" id="flash" aria-hidden="true"></div>
 
       <div class="hud" id="hud" hidden>
-        <div class="hud__chip"><span>BEST</span><b id="hudBest">0</b></div>
+        <div class="hud__left">
+          <div class="hud__chip"><span>BEST</span><b id="hudBest">0</b></div>
+          <div class="hud__chip hud__chip--cycle" id="hudCycle">☀ Day</div>
+          <div class="hud__chip hud__chip--fx" id="hudFx" hidden></div>
+        </div>
         <button class="hud__pause" id="pauseBtn" aria-label="Pause game" title="Pause">⏸</button>
       </div>
 
@@ -42,8 +54,20 @@
           <p class="hint" id="playHint">Tap / click / <kbd>Space</kbd> to flap</p>
           <div class="howto" aria-label="How to play">
             <span>👆 Flap</span>
-            <span>🟩 Dodge</span>
+            <span>✨ Grab</span>
             <span>🏆 Score</span>
+          </div>
+          <p class="cycle-note">The sky shifts from dawn to night as you fly.</p>
+          <div class="theme-row" id="themePicker" role="group" aria-label="Choose a theme">
+            <button type="button" class="theme-chip is-active" data-theme="classic" aria-pressed="true"><i style="background:#4ec0ca"></i>Classic</button>
+            <button type="button" class="theme-chip" data-theme="sunset" aria-pressed="false"><i style="background:#ff7a45"></i>Sunset</button>
+            <button type="button" class="theme-chip" data-theme="midnight" aria-pressed="false"><i style="background:#3a6ea5"></i>Midnight</button>
+            <button type="button" class="theme-chip" data-theme="candy" aria-pressed="false"><i style="background:#ff7eb3"></i>Candy</button>
+          </div>
+          <div class="power-legend" aria-label="Power-ups">
+            <span title="Absorbs one crash">🛡 Shield</span>
+            <span title="Slows the pipes">⏱ Slow</span>
+            <span title="Bonus points">★ +3</span>
           </div>
           <button class="btn" id="startBtn">PLAY NOW</button>
           <button class="btn btn--ghost" id="leaderboardBtn">🏆 LEADERBOARD</button>
@@ -77,6 +101,12 @@
         <div class="overlay-card pause-card">
           <div class="pause-title">PAUSED</div>
           <p class="hint hint--small">Take a breather, pilot.</p>
+          <div class="theme-row" role="group" aria-label="Choose a theme">
+            <button type="button" class="theme-chip is-active" data-theme="classic" aria-pressed="true"><i style="background:#4ec0ca"></i>Classic</button>
+            <button type="button" class="theme-chip" data-theme="sunset" aria-pressed="false"><i style="background:#ff7a45"></i>Sunset</button>
+            <button type="button" class="theme-chip" data-theme="midnight" aria-pressed="false"><i style="background:#3a6ea5"></i>Midnight</button>
+            <button type="button" class="theme-chip" data-theme="candy" aria-pressed="false"><i style="background:#ff7eb3"></i>Candy</button>
+          </div>
           <button class="btn" id="resumeBtn">RESUME</button>
           <button class="btn btn--ghost" id="pauseRestartBtn">RESTART</button>
           <button class="btn btn--ghost" id="pauseBoardBtn">🏆 LEADERBOARD</button>

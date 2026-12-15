@@ -6,10 +6,49 @@
 }
 
 :root {
-  --sky-top: #4ec0ca;
   --ink: #3d2b1f;
   --cream: #fff4d6;
   --gold: #f9c93e;
+  --page-sky: #4ec0ca;
+  --page-deep: #2e9ead;
+  --accent: #f28c1f;
+  --btn-top: #ffb53d;
+  --btn-bot: #f28c1f;
+  --btn-shadow: #c76a12;
+  --frame-shadow: #d99a3c;
+}
+
+html[data-theme="sunset"] {
+  --gold: #ffe08a;
+  --page-sky: #ff8a4c;
+  --page-deep: #c44b6a;
+  --accent: #e23d5c;
+  --btn-top: #ffb067;
+  --btn-bot: #e23d5c;
+  --btn-shadow: #9a2848;
+  --frame-shadow: #c45a3a;
+}
+
+html[data-theme="midnight"] {
+  --gold: #9ad7ff;
+  --page-sky: #1d3d72;
+  --page-deep: #070b1e;
+  --accent: #5ec8ff;
+  --btn-top: #6ec8ff;
+  --btn-bot: #2a6fbf;
+  --btn-shadow: #143a66;
+  --frame-shadow: #143a66;
+}
+
+html[data-theme="candy"] {
+  --gold: #ffe0f2;
+  --page-sky: #ff8ec4;
+  --page-deep: #c44b90;
+  --accent: #ff5a9a;
+  --btn-top: #ffb3d9;
+  --btn-bot: #ff5a9a;
+  --btn-shadow: #c43d78;
+  --frame-shadow: #e070a8;
 }
 
 html, body {
@@ -20,7 +59,7 @@ html, body {
 body {
   font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   background:
-    radial-gradient(circle at 50% 0%, #6fd3d8 0%, #4ec0ca 45%, #2e9ead 100%);
+    radial-gradient(circle at 50% 0%, var(--page-sky) 0%, var(--page-sky) 42%, var(--page-deep) 100%);
   color: var(--ink);
   display: flex;
   justify-content: center;
@@ -90,9 +129,9 @@ kbd {
   border: 6px solid #fff8e7;
   border-radius: 18px;
   overflow: hidden;
-  background: #4ec0ca;
+  background: var(--page-sky);
   box-shadow:
-    0 10px 0 #d99a3c,
+    0 10px 0 var(--frame-shadow),
     0 18px 32px rgba(0, 0, 0, 0.35);
   -webkit-user-select: none;
   user-select: none;
@@ -159,8 +198,22 @@ canvas {
   position: relative;
   width: 66px;
   height: 56px;
-  margin: 14px auto 10px;
+  margin: 8px auto 6px;
   animation: bob 1.4s ease-in-out infinite;
+}
+
+.bird-icon::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: -2px;
+  width: 10px;
+  height: 14px;
+  background: #ffd83d;
+  border: 3px solid #3d2b1f;
+  border-radius: 6px 6px 2px 2px;
+  transform: rotate(-16deg);
+  z-index: 1;
 }
 
 .bird-icon__body {
@@ -241,10 +294,10 @@ canvas {
   font-size: 17px;
   letter-spacing: 1px;
   color: #fff;
-  background: linear-gradient(#ffb53d, #f28c1f);
+  background: linear-gradient(var(--btn-top), var(--btn-bot));
   border: 3px solid #fff;
   border-radius: 12px;
-  box-shadow: 0 5px 0 #c76a12;
+  box-shadow: 0 5px 0 var(--btn-shadow);
   cursor: pointer;
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
@@ -255,7 +308,7 @@ canvas {
 
 .btn:active {
   transform: translateY(4px);
-  box-shadow: 0 1px 0 #c76a12;
+  box-shadow: 0 1px 0 var(--btn-shadow);
 }
 
 .game-over-title {
@@ -530,10 +583,18 @@ canvas {
 
 .hud[hidden] { display: none; }
 
-.hud__chip {
+.hud__left {
   position: absolute;
   top: 12px;
   left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: calc(100% - 70px);
+}
+
+.hud__chip {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -547,6 +608,12 @@ canvas {
   letter-spacing: 0.6px;
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
+}
+
+.hud__chip[hidden] { display: none !important; }
+
+.hud__chip--fx {
+  background: rgba(223, 244, 255, 0.9);
 }
 
 .hud__chip b {
@@ -617,6 +684,66 @@ canvas {
   font-size: 11px;
   font-weight: bold;
   white-space: nowrap;
+}
+
+.cycle-note {
+  margin: 6px 0 2px;
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.theme-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.theme-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 2px solid #e3cfa0;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.theme-chip i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: block;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+}
+
+.theme-chip.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+  background: #fff8e8;
+}
+
+.power-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.power-legend span {
+  background: #fff;
+  border: 2px solid #e3cfa0;
+  border-radius: 999px;
+  padding: 3px 8px;
 }
 
 /* ---------- Pause screen ---------- */
@@ -696,7 +823,10 @@ canvas {
 @media (orientation: landscape) and (max-height: 520px) {
   .app { padding-top: 4px; padding-bottom: 4px; }
   .topbar h1 { font-size: 18px; letter-spacing: 1px; }
-  .game-shell { border-width: 4px; border-radius: 12px; box-shadow: 0 6px 0 #d99a3c; }
+  .game-shell { border-width: 4px; border-radius: 12px; box-shadow: 0 6px 0 var(--frame-shadow); }
+  .cycle-note, .power-legend { display: none; }
+  .theme-row { margin: 4px 0; }
+  .theme-chip { padding: 3px 7px; font-size: 10px; }
   .controls { margin-top: 6px; font-size: 11px; }
   .icon-btn { width: 32px; height: 28px; font-size: 14px; }
   .overlay-card { padding: 12px 14px; }

@@ -1,7 +1,6 @@
 (() => {
   "use strict";
 
-  // ---------- Setup ----------
   const W = 480;
   const H = 720;
   const GROUND_H = 112;
@@ -13,6 +12,112 @@
   const GRAVITY = 1550;
   const FLAP_V = -430;
   const TERMINAL_V = 620;
+  const CYCLE = 56;
+  const SLOW_FACTOR = 0.58;
+
+  const THEMES = {
+    classic: {
+      label: "Classic",
+      day: ["#4ec0ca", "#8fe0d4", "#d8f0c0"],
+      dawn: ["#ffb07c", "#ffd7a8", "#9fd6ea"],
+      dusk: ["#ff7a45", "#ffb36a", "#6e8ec4"],
+      night: ["#0c1c3f", "#1d3d72", "#3a5f8a"],
+      pipe: { dark: "#2c6e1c", mid: "#5fae32", light: "#b6ef6a", hi: "#e7ffb0", edge: "#1e4d12" },
+      hillFar: "#b7e39a",
+      hillNear: "#7fc46b",
+      hillNightFar: "#1c3a56",
+      hillNightNear: "#142c42",
+      ground: "#e4d48a",
+      groundDark: "#c9b56e",
+      grass: "#6fbe45",
+      grassDark: "#4c9830",
+      birdTop: "#ffe56a",
+      birdBot: "#ffb01f",
+      belly: "#fff6d4",
+      wing: "#fffdf6",
+      beak: "#ff6a2a",
+      tail: "#f0a020",
+      sun: "#ffe38a"
+    },
+    sunset: {
+      label: "Sunset",
+      day: ["#ffb067", "#ffd29a", "#ffe7c2"],
+      dawn: ["#ff8f6b", "#ffc48a", "#ffd7b0"],
+      dusk: ["#e23d5c", "#ff7a45", "#ffb067"],
+      night: ["#2a1038", "#6a2a55", "#c45a4a"],
+      pipe: { dark: "#7a3018", mid: "#d4652f", light: "#ffb067", hi: "#ffe0b0", edge: "#5c2412" },
+      hillFar: "#e08a62",
+      hillNear: "#c45a3a",
+      hillNightFar: "#4a2040",
+      hillNightNear: "#3a1830",
+      ground: "#e7b07a",
+      groundDark: "#c48a58",
+      grass: "#d4783a",
+      grassDark: "#a85228",
+      birdTop: "#ffd36a",
+      birdBot: "#ff8a3d",
+      belly: "#fff1d8",
+      wing: "#ffe8c8",
+      beak: "#ff4d3a",
+      tail: "#e07030",
+      sun: "#ffd0a0"
+    },
+    midnight: {
+      label: "Midnight",
+      day: ["#6ec8ff", "#9ad7ff", "#d4f0ff"],
+      dawn: ["#7aa0ff", "#b7c8ff", "#e4e0ff"],
+      dusk: ["#3a4a9a", "#6a6ad0", "#c090e0"],
+      night: ["#070b1e", "#121a40", "#24305e"],
+      pipe: { dark: "#0e3058", mid: "#1f6fbf", light: "#5ec8ff", hi: "#d4f6ff", edge: "#0c2748" },
+      hillFar: "#3a6a9a",
+      hillNear: "#245080",
+      hillNightFar: "#152848",
+      hillNightNear: "#0e1c34",
+      ground: "#8aa4c0",
+      groundDark: "#6a849e",
+      grass: "#2f8fbf",
+      grassDark: "#1d6a90",
+      birdTop: "#7ee0ff",
+      birdBot: "#3aa0e0",
+      belly: "#e8fbff",
+      wing: "#d4f4ff",
+      beak: "#ffd15a",
+      tail: "#4aa8d8",
+      sun: "#d7ecff"
+    },
+    candy: {
+      label: "Candy",
+      day: ["#ffb3d9", "#ffd6ec", "#fff0c8"],
+      dawn: ["#ff9ec8", "#ffd0a8", "#fff3c4"],
+      dusk: ["#c46bff", "#ff7eb3", "#ffd0a8"],
+      night: ["#2a1848", "#5a3080", "#a060b0"],
+      pipe: { dark: "#a02870", mid: "#ff6eae", light: "#ffb3d9", hi: "#fff0f8", edge: "#8a2060" },
+      hillFar: "#ffb3d0",
+      hillNear: "#f07ab0",
+      hillNightFar: "#4a2868",
+      hillNightNear: "#3a1c52",
+      ground: "#f3c9a0",
+      groundDark: "#e0a878",
+      grass: "#7dce6a",
+      grassDark: "#4fa84a",
+      birdTop: "#ffe14a",
+      birdBot: "#ff8fd0",
+      belly: "#fff8f0",
+      wing: "#fff",
+      beak: "#ff5a8a",
+      tail: "#ff9a4a",
+      sun: "#ffe0f0"
+    }
+  };
+
+  const POWER = {
+    shield: { color: "#1f8fd4", glow: "rgba(94, 200, 255, 0.7)", label: "SHIELD" },
+    slow: { color: "#7a4fd0", glow: "rgba(190, 150, 255, 0.7)", label: "SLOW-MO" },
+    bonus: { color: "#e0a000", glow: "rgba(255, 210, 70, 0.75)", label: "+3" }
+  };
+
+  const CYCLE_ICON = { Dawn: "🌅", Day: "☀", Dusk: "🌇", Night: "🌙" };
+  const BUILDINGS = [28, 46, 22, 64, 36, 52, 18, 70, 40, 26, 58, 32];
 
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
@@ -41,32 +146,34 @@
   const flash = document.getElementById("flash");
   const hud = document.getElementById("hud");
   const hudBest = document.getElementById("hudBest");
+  const hudCycle = document.getElementById("hudCycle");
+  const hudFx = document.getElementById("hudFx");
   const pauseBtn = document.getElementById("pauseBtn");
   const pauseOverlay = document.getElementById("pauseOverlay");
   const resumeBtn = document.getElementById("resumeBtn");
   const pauseRestartBtn = document.getElementById("pauseRestartBtn");
   const pauseBoardBtn = document.getElementById("pauseBoardBtn");
   const announcer = document.getElementById("announcer");
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
 
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
   }
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
   window.addEventListener("orientationchange", resizeCanvas);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeCanvas);
 
-  // Touch-first wording on phones and tablets.
   if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
     inputHint.textContent = "Tap anywhere to flap";
-    playHint.textContent = "Tap to flap";
+    playHint.textContent = "Tap to flap · grab the orbs";
     controlsHint.innerHTML = "Tap ⏸ to pause · 🔊 for sound";
   }
 
-  // Pointer Events cover modern browsers; fall back for older iOS/Android WebViews.
   function onPress(element, handler) {
     if (window.PointerEvent) {
       element.addEventListener("pointerdown", handler);
@@ -80,7 +187,6 @@
     element.addEventListener("mousedown", handler);
   }
 
-  // ---------- Audio ----------
   let audioCtx = null;
   let muted = false;
 
@@ -92,8 +198,6 @@
     }
     if (!audioCtx) return;
     if (audioCtx.state === "suspended") audioCtx.resume();
-
-    // iOS/Safari needs a silent buffer played inside a user gesture to unlock audio.
     if (!audioCtx.__unlocked) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -105,12 +209,12 @@
     }
   }
 
-  function tone(freq, duration, type = "sine", volume = 0.06, slideTo = null, delay = 0) {
+  function tone(freq, duration, type, volume, slideTo, delay) {
     if (muted || !audioCtx) return;
-    const t0 = audioCtx.currentTime + delay;
+    const t0 = audioCtx.currentTime + (delay || 0);
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = type;
+    osc.type = type || "sine";
     osc.frequency.setValueAtTime(freq, t0);
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + duration);
     gain.gain.setValueAtTime(0.0001, t0);
@@ -126,7 +230,16 @@
     score: () => { tone(880, 0.09, "sine", 0.07); tone(1320, 0.12, "sine", 0.06, null, 0.09); },
     hit: () => tone(180, 0.16, "sawtooth", 0.07, 90),
     die: () => { tone(400, 0.22, "triangle", 0.06, 180); tone(260, 0.3, "sine", 0.05, 90, 0.12); },
-    start: () => { tone(520, 0.08, "square", 0.04); tone(780, 0.1, "square", 0.04, null, 0.08); }
+    start: () => { tone(520, 0.08, "square", 0.04); tone(780, 0.1, "square", 0.04, null, 0.08); },
+    tick: () => tone(700, 0.05, "sine", 0.03, 980),
+    shield: () => tone(620, 0.1, "sine", 0.05, 1040),
+    slow: () => tone(360, 0.18, "triangle", 0.045, 220),
+    bonus: () => {
+      tone(880, 0.07, "square", 0.035);
+      tone(1175, 0.08, "square", 0.03, null, 0.07);
+      tone(1568, 0.1, "sine", 0.04, null, 0.14);
+    },
+    saved: () => tone(480, 0.12, "triangle", 0.05, 920)
   };
 
   soundBtn.addEventListener("click", (e) => {
@@ -134,21 +247,42 @@
     e.currentTarget.blur();
     muted = !muted;
     soundBtn.textContent = muted ? "🔇" : "🔊";
+    soundBtn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
     if (!muted) { ensureAudio(); sfx.start(); }
   });
 
-  // ---------- Persistent best ----------
   let best = 0;
   try { best = parseInt(localStorage.getItem("flappy-best") || "0", 10) || 0; } catch (_) {}
   bestScoreEl.textContent = best;
 
-  // ---------- Leaderboard ----------
   const LB_KEY = "flappy-leaderboard";
   const NAME_KEY = "flappy-pilot-name";
+  const THEME_KEY = "flappy-theme";
   const MAX_ENTRIES = 10;
   let latestEntryId = null;
+  let themeId = "classic";
 
   try { playerNameInput.value = localStorage.getItem(NAME_KEY) || ""; } catch (_) {}
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme && THEMES[savedTheme]) themeId = savedTheme;
+  } catch (_) {}
+
+  function currentTheme() { return THEMES[themeId]; }
+
+  let lastChrome = "";
+  function applyTheme(id) {
+    if (!THEMES[id]) return;
+    themeId = id;
+    document.documentElement.dataset.theme = id;
+    document.querySelectorAll(".theme-chip").forEach((btn) => {
+      const on = btn.dataset.theme === id;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    try { localStorage.setItem(THEME_KEY, id); } catch (_) {}
+    lastChrome = "";
+  }
 
   function getPilotName() {
     let saved = "";
@@ -163,8 +297,8 @@
       if (!Array.isArray(data)) return [];
       return data
         .filter((e) => e && Number.isFinite(e.score))
-        .map((e) => ({
-          id: String(e.id || Date.now()) + "-" + Math.floor(Math.random() * 10000),
+        .map((e, i) => ({
+          id: e.id ? String(e.id) : "legacy-" + i + "-" + String(e.name || "PILOT") + "-" + String(Math.floor(e.score)),
           name: String(e.name || "PILOT").trim().toUpperCase().slice(0, 12) || "PILOT",
           score: Math.max(0, Math.floor(e.score)),
           date: Number(e.date) || Date.now()
@@ -174,7 +308,6 @@
     }
   }
 
-  // One row per pilot, keeping only that pilot's best score.
   function dedupeEntries(entries) {
     const byName = new Map();
     for (const entry of entries) {
@@ -189,9 +322,7 @@
       .slice(0, MAX_ENTRIES);
   }
 
-  function loadBoard() {
-    return dedupeEntries(readEntries());
-  }
+  function loadBoard() { return dedupeEntries(readEntries()); }
 
   function saveBoard(entries) {
     try { localStorage.setItem(LB_KEY, JSON.stringify(dedupeEntries(entries))); } catch (_) {}
@@ -275,14 +406,21 @@
     leaderboardOverlay.classList.add("hidden");
   }
 
-  // ---------- State ----------
-  let state = "ready"; // ready | playing | dying | over | paused
+  let state = "ready";
   let prevState = "playing";
   let score = 0;
   let groundOffset = 0;
   let time = 0;
+  let cycleTime = 12;
   let lastTs = 0;
   let spawnTimer = 0;
+  let deathTimer = 0;
+  let shield = 0;
+  let slowTimer = 0;
+  let invuln = 0;
+  let pipesSpawned = 0;
+  let lastPower = false;
+  let announcedCycle = "";
 
   const bird = { x: BIRD_X, y: 300, vy: 0, rot: 0, wing: 0 };
   let pipes = [];
@@ -292,18 +430,84 @@
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const clouds = [
-    { x: 60, y: 110, s: 1.0, v: 12 },
-    { x: 300, y: 70, s: 0.7, v: 9 },
-    { x: 420, y: 180, s: 1.25, v: 15 },
-    { x: 160, y: 230, s: 0.55, v: 7 }
+    { x: 30, y: 78, s: 1.05, v: 13, layer: 1 },
+    { x: 210, y: 54, s: 0.72, v: 8, layer: 0 },
+    { x: 360, y: 150, s: 1.15, v: 16, layer: 1 },
+    { x: 120, y: 200, s: 0.55, v: 7, layer: 0 },
+    { x: 460, y: 96, s: 0.88, v: 11, layer: 1 }
   ];
 
-  // ---------- Helpers ----------
+  const stars = Array.from({ length: 42 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * 340,
+    r: Math.random() * 1.3 + 0.4,
+    p: Math.random() * Math.PI * 2
+  }));
+
   const rand = (a, b) => a + Math.random() * (b - a);
   const groundY = () => H - GROUND_H;
-  const pipeSpeed = () => 150 + Math.min(score * 3.2, 62);
+  const pipeSpeed = () => {
+    const base = 150 + Math.min(score * 3.2, 62);
+    return slowTimer > 0 ? base * SLOW_FACTOR : base;
+  };
   const gapSize = () => 194 - Math.min(score * 2.6, 46);
   const pipeSpacing = () => 228;
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function lerpHex(a, b, t) {
+    const pa = hexToRgb(a);
+    const pb = hexToRgb(b);
+    const u = Math.max(0, Math.min(1, t));
+    return "rgb(" + pa.map((v, i) => Math.round(v + (pb[i] - v) * u)).join(", ") + ")";
+  }
+
+  function cyclePhase() {
+    return ((cycleTime % CYCLE) + CYCLE) % CYCLE / CYCLE;
+  }
+
+  function sampleCycle(theme, phase) {
+    const keys = [
+      { t: 0.00, sky: theme.dawn, night: 0.22, name: "Dawn" },
+      { t: 0.12, sky: theme.dawn, night: 0.05, name: "Dawn" },
+      { t: 0.22, sky: theme.day, night: 0, name: "Day" },
+      { t: 0.46, sky: theme.day, night: 0, name: "Day" },
+      { t: 0.58, sky: theme.dusk, night: 0.42, name: "Dusk" },
+      { t: 0.70, sky: theme.night, night: 1, name: "Night" },
+      { t: 0.86, sky: theme.night, night: 0.88, name: "Night" },
+      { t: 1.00, sky: theme.dawn, night: 0.22, name: "Dawn" }
+    ];
+    let i = 0;
+    for (let k = 0; k < keys.length - 1; k++) {
+      if (phase >= keys[k].t && phase <= keys[k + 1].t) { i = k; break; }
+    }
+    const a = keys[i];
+    const b = keys[i + 1];
+    const u = (phase - a.t) / ((b.t - a.t) || 1);
+    const smooth = u * u * (3 - 2 * u);
+    return {
+      sky: a.sky.map((color, idx) => lerpHex(color, b.sky[idx], smooth)),
+      night: a.night + (b.night - a.night) * smooth,
+      name: smooth < 0.5 ? a.name : b.name
+    };
+  }
+
+  function arcPoint(t) {
+    const u = Math.max(0, Math.min(1, t));
+    return { x: 36 + u * (W - 72), y: 168 - Math.sin(u * Math.PI) * 118 };
+  }
+
+  function bodiesFor(phase) {
+    let sun = null;
+    let moon = null;
+    if (phase >= 0.02 && phase <= 0.62) sun = arcPoint((phase - 0.02) / 0.60);
+    if (phase >= 0.58) moon = arcPoint((phase - 0.58) / 0.42);
+    else if (phase <= 0.08) moon = arcPoint((phase + 0.42) / 0.50);
+    return { sun, moon };
+  }
 
   function haptic(pattern) {
     if (navigator.vibrate) navigator.vibrate(pattern);
@@ -313,16 +517,68 @@
     announcer.textContent = text;
   }
 
-  function updateHud() {
-    hudBest.textContent = best;
+  function shadeRgb(color, amount) {
+    const nums = String(color).match(/\d+/g);
+    if (!nums) return color;
+    const c = nums.map((n) => Math.max(0, Math.round(Number(n) * (1 - amount))));
+    return "rgb(" + c[0] + ", " + c[1] + ", " + c[2] + ")";
   }
 
-  function addFloater(text, x, y, size = 22, color = "#fff8dc") {
-    floaters.push({ text, x, y, size, color, life: 0.85, maxLife: 0.85 });
+  function quantizeColor(color) {
+    const nums = String(color).match(/\d+/g);
+    if (!nums) return color;
+    return "rgb(" + nums.map((n) => Math.round(Number(n) / 10) * 10).join(", ") + ")";
   }
 
-  function flashScreen() {
+  function syncPageSky(top, deep) {
+    const qTop = quantizeColor(top);
+    const qDeep = quantizeColor(deep);
+    const key = qTop + "|" + qDeep;
+    if (key === lastChrome) return;
+    lastChrome = key;
+    document.documentElement.style.setProperty("--page-sky", qTop);
+    document.documentElement.style.setProperty("--page-deep", qDeep);
+    if (themeMeta) themeMeta.setAttribute("content", qTop);
+  }
+
+  function refreshHud(cycleName) {
+    if (!hudCycle || hud.hidden) return;
+    const cycleText = (CYCLE_ICON[cycleName] || "☀") + " " + cycleName;
+    if (hudCycle.textContent !== cycleText) hudCycle.textContent = cycleText;
+    const bits = [];
+    if (shield) bits.push("🛡 Shield");
+    if (slowTimer > 0) bits.push("⏱ " + slowTimer.toFixed(1));
+    const fx = bits.join("  ");
+    if (hudFx.dataset.v !== fx) {
+      hudFx.dataset.v = fx;
+      hudFx.hidden = fx.length === 0;
+      hudFx.textContent = fx;
+    }
+  }
+
+  function maybeAnnounceCycle(name) {
+    if (state !== "playing" || name === announcedCycle) return;
+    if (name !== "Night" && name !== "Dawn") {
+      announcedCycle = name;
+      return;
+    }
+    announcedCycle = name;
+    announce(name + ".");
+  }
+
+  function addFloater(text, x, y, size, color) {
+    floaters.push({
+      text, x, y,
+      size: size || 22,
+      color: color || "#fff8dc",
+      life: 0.9,
+      maxLife: 0.9
+    });
+  }
+
+  function flashScreen(color) {
     if (reduceMotion) return;
+    flash.style.background = color || "#fff";
     flash.classList.remove("active");
     void flash.offsetWidth;
     flash.classList.add("active");
@@ -344,24 +600,45 @@
     bird.vy = 0;
     bird.rot = 0;
     bird.wing = 0;
-    spawnTimer = 1.1;
+    spawnTimer = 1.05;
     deathTimer = 0;
-    groundOffset = 0;
-    for (const c of clouds) c.x = rand(-100, W + 100);
+    shield = 0;
+    slowTimer = 0;
+    invuln = 0;
+    pipesSpawned = 0;
+    lastPower = false;
+    announcedCycle = "";
+    for (const c of clouds) c.x = rand(-40, W + 40);
+  }
+
+  function pickPowerup() {
+    const bag = ["bonus", "bonus"];
+    if (!shield) bag.push("shield", "shield");
+    if (slowTimer <= 0) bag.push("slow");
+    return bag[Math.floor(Math.random() * bag.length)];
   }
 
   function addPipe() {
     const gap = gapSize();
-    const minTop = 62;
-    const maxTop = groundY() - gap - 62;
+    const minTop = 70;
+    const maxTop = groundY() - gap - 70;
     const top = rand(minTop, Math.max(minTop + 10, maxTop));
-    pipes.push({ x: W + 40, top, gap, passed: false });
+    const pipe = { x: W + 40, top, gap, passed: false, powerup: null };
+    pipesSpawned += 1;
+    if (pipesSpawned > 2 && !lastPower && Math.random() < 0.32) {
+      pipe.powerup = { kind: pickPowerup(), taken: false, bob: rand(0, Math.PI * 2) };
+      lastPower = true;
+    } else {
+      lastPower = false;
+    }
+    pipes.push(pipe);
   }
 
-  function spawnParticles(x, y, count, color, power = 1) {
+  function spawnParticles(x, y, count, color, power) {
+    const scale = power || 1;
     for (let i = 0; i < count; i++) {
       const a = rand(0, Math.PI * 2);
-      const sp = rand(40, 190) * power;
+      const sp = rand(40, 190) * scale;
       particles.push({
         x, y,
         vx: Math.cos(a) * sp,
@@ -374,7 +651,27 @@
     }
   }
 
-  // ---------- Transitions ----------
+  function addPoints(n, x, y) {
+    const before = score;
+    score += n;
+    hudBest.textContent = String(Math.max(best, score));
+    if (n === 1) addFloater("+1", x, y, 22, "#fff8dc");
+    else addFloater("+" + n, x, y, 26, "#ffe58a");
+    for (let s = before + 1; s <= score; s++) {
+      if (s % 5 === 0) {
+        addFloater(s % 10 === 0 ? s + " POINTS!" : "NICE FLYING!", W / 2, 148, 26, "#fff3a8");
+        announce(s + " points!");
+        break;
+      }
+    }
+  }
+
+  function showPauseChrome() {
+    pauseOverlay.classList.remove("hidden");
+    pauseBtn.textContent = "▶";
+    pauseBtn.setAttribute("aria-label", "Resume game");
+  }
+
   function showStart() {
     state = "ready";
     hud.hidden = true;
@@ -395,18 +692,19 @@
     hud.hidden = false;
     pauseBtn.textContent = "⏸";
     pauseBtn.setAttribute("aria-label", "Pause game");
-    updateHud();
+    hudBest.textContent = String(best);
     announce("Game started. Fly through the pipes.");
     sfx.start();
     flap();
   }
 
   function gameOver() {
+    if (state !== "playing") return;
     state = "dying";
     sfx.hit();
     haptic([35, 45, 30]);
     shakeScreen();
-    flashScreen();
+    flashScreen("#fff");
     spawnParticles(bird.x, bird.y, 16, "#fff3c4", 1.2);
 
     const isBest = score > best;
@@ -416,11 +714,12 @@
     }
     finalScoreEl.textContent = score;
     bestScoreEl.textContent = best;
-    updateHud();
+    hudBest.textContent = String(best);
     newBestEl.hidden = !isBest || score === 0;
-    announce(`Game over. Score ${score}. Best ${best}.`);
+    announce("Game over. Score " + score + ". Best " + best + ".");
 
-    let rank = "none", icon = "★";
+    let rank = "none";
+    let icon = "★";
     if (score >= 40) { rank = "platinum"; icon = "♛"; }
     else if (score >= 25) { rank = "gold"; icon = "★"; }
     else if (score >= 12) { rank = "silver"; icon = "★"; }
@@ -431,7 +730,7 @@
     if (score > 0) {
       const result = addScore(score);
       if (result.improved && result.madeBoard) {
-        rankNote.textContent = `🏆 Leaderboard rank #${result.rank}`;
+        rankNote.textContent = "🏆 Leaderboard rank #" + result.rank;
         rankNote.hidden = false;
       } else {
         rankNote.hidden = true;
@@ -441,8 +740,8 @@
     }
   }
 
-  let deathTimer = 0;
   function finishDeath() {
+    if (state !== "dying") return;
     state = "over";
     sfx.die();
     hud.hidden = true;
@@ -455,9 +754,59 @@
     if (state !== "playing") return;
     bird.vy = FLAP_V;
     bird.wing = 1;
-    spawnParticles(bird.x - 12, bird.y + 8, 5, "#ffffff", 0.45);
+    spawnParticles(bird.x - 14, bird.y + 6, 5, "#ffffff", 0.45);
     sfx.flap();
     haptic(8);
+  }
+
+  function useShield(pipe) {
+    shield = 0;
+    invuln = 1.15;
+    if (pipe) bird.y = pipe.top + pipe.gap / 2;
+    bird.vy = -220;
+    sfx.saved();
+    haptic([18, 24, 16]);
+    flashScreen("#bfe9ff");
+    addFloater("SAVED!", bird.x + 18, bird.y - 28, 22, "#d7f3ff");
+    spawnParticles(bird.x, bird.y, 14, "#9adfff", 1);
+    announce("Shield saved you.");
+  }
+
+  function grantPower(kind, pos) {
+    if (kind === "shield") {
+      shield = 1;
+      sfx.shield();
+      addFloater("SHIELD", pos.x, pos.y - 22, 18, "#e7f7ff");
+      announce("Shield collected.");
+    } else if (kind === "slow") {
+      slowTimer = 4.6;
+      sfx.slow();
+      addFloater("SLOW-MO", pos.x, pos.y - 22, 18, "#f3eaff");
+      announce("Slow motion.");
+    } else {
+      addPoints(3, pos.x, pos.y - 10);
+      sfx.bonus();
+      announce("Bonus plus 3.");
+    }
+    spawnParticles(pos.x, pos.y, 12, POWER[kind].color, 0.8);
+    haptic(12);
+  }
+
+  function powerupCenter(p) {
+    return {
+      x: p.x + PIPE_W / 2,
+      y: p.top + p.gap * 0.5 + Math.sin(time * 3 + p.powerup.bob) * 7
+    };
+  }
+
+  function tryCollect(p) {
+    if (!p.powerup || p.powerup.taken) return;
+    const pos = powerupCenter(p);
+    const dx = bird.x - pos.x;
+    const dy = bird.y - pos.y;
+    if (dx * dx + dy * dy > 31 * 31) return;
+    p.powerup.taken = true;
+    grantPower(p.powerup.kind, pos);
   }
 
   function togglePause() {
@@ -470,16 +819,13 @@
     } else if (state === "playing" || state === "dying") {
       prevState = state;
       state = "paused";
-      pauseOverlay.classList.remove("hidden");
-      pauseBtn.textContent = "▶";
-      pauseBtn.setAttribute("aria-label", "Resume game");
+      showPauseChrome();
       announce("Game paused.");
     }
   }
 
-  // ---------- Input ----------
   function handleFlapInput(e) {
-    if (e && e.target && e.target.closest("button, input")) return;
+    if (e && e.target && e.target.closest && e.target.closest("button, input, a")) return;
     if (!leaderboardOverlay.classList.contains("hidden")) return;
     if (state === "ready" || state === "over") startGame();
     else if (state === "playing") flap();
@@ -492,9 +838,7 @@
   resumeBtn.addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.blur(); togglePause(); });
   pauseRestartBtn.addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.blur(); startGame(); });
   pauseBoardBtn.addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.blur(); openBoard(); });
-  onPress(pauseOverlay, (e) => {
-    if (e.target === pauseOverlay) togglePause();
-  });
+  onPress(pauseOverlay, (e) => { if (e.target === pauseOverlay) togglePause(); });
   for (const btn of [leaderboardBtn, leaderboardBtn2]) {
     btn.addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.blur(); openBoard(); });
   }
@@ -507,8 +851,15 @@
     latestEntryId = null;
     renderBoard();
   });
-  onPress(leaderboardOverlay, (e) => {
-    if (e.target === leaderboardOverlay) closeBoard();
+  onPress(leaderboardOverlay, (e) => { if (e.target === leaderboardOverlay) closeBoard(); });
+
+  document.querySelectorAll(".theme-chip").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      btn.blur();
+      applyTheme(btn.dataset.theme);
+      if (!muted) { ensureAudio(); sfx.tick(); }
+    });
   });
 
   function persistPilotName() {
@@ -519,7 +870,6 @@
       else localStorage.removeItem(NAME_KEY);
     } catch (_) {}
 
-    // Rename the last run's score, merging if that pilot already exists.
     if (!latestEntryId) return;
     const entries = readEntries();
     const target = entries.find((e) => e.id === latestEntryId);
@@ -552,22 +902,19 @@
     if (e.target === canvas || shell.contains(e.target)) e.preventDefault();
   });
 
-  // Some browsers resume audio only after any interaction, not just game start.
   const unlockOnce = () => { ensureAudio(); window.removeEventListener("keydown", unlockOnce); };
   window.addEventListener("keydown", unlockOnce, { once: true });
 
   window.addEventListener("keydown", (e) => {
     if (document.activeElement === playerNameInput) return;
-
     if (!leaderboardOverlay.classList.contains("hidden")) {
-      if (["Escape", "Enter", "Space"].includes(e.code)) {
+      if (e.code === "Escape" || e.code === "Enter" || e.code === "Space") {
         e.preventDefault();
         closeBoard();
       }
       return;
     }
-
-    if (["Space", "ArrowUp", "KeyW", "Enter"].includes(e.code)) {
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Enter") {
       e.preventDefault();
       if (e.repeat) return;
       handleFlapInput();
@@ -581,6 +928,7 @@
     if (state === "playing" || state === "dying") {
       prevState = state;
       state = "paused";
+      showPauseChrome();
     }
   }
   document.addEventListener("visibilitychange", () => {
@@ -588,23 +936,26 @@
   });
   window.addEventListener("pagehide", pauseWhenAway);
 
-  // ---------- Update ----------
   function update(dt) {
     time += dt;
-    groundOffset = (groundOffset + pipeSpeed() * dt) % 48;
+    cycleTime += dt;
+    if (slowTimer > 0) slowTimer = Math.max(0, slowTimer - dt);
+    if (invuln > 0) invuln = Math.max(0, invuln - dt);
 
+    const speedNow = pipeSpeed();
+    groundOffset = (groundOffset + speedNow * dt) % 10080;
+    const cloudScale = slowTimer > 0 ? SLOW_FACTOR : 1;
     for (const c of clouds) {
-      c.x -= c.v * dt;
-      if (c.x < -140) { c.x = W + rand(20, 160); c.y = rand(55, 250); }
+      c.x -= c.v * dt * cloudScale;
+      if (c.x < -160) { c.x = W + rand(24, 160); c.y = rand(46, 220); }
     }
 
     if (state === "playing") {
       bird.vy = Math.min(bird.vy + GRAVITY * dt, TERMINAL_V);
       bird.y += bird.vy * dt;
       bird.wing = Math.max(0, bird.wing - dt * 5);
-      const target = Math.max(-0.45, Math.min(1.35, bird.vy / 520));
+      const target = Math.max(-0.5, Math.min(1.25, bird.vy / 520));
       bird.rot += (target - bird.rot) * Math.min(1, dt * 10);
-
       if (bird.y - BIRD_R < 0) { bird.y = BIRD_R; bird.vy = 0; }
 
       spawnTimer -= dt;
@@ -618,41 +969,41 @@
         p.x -= speed * dt;
         if (!p.passed && p.x + PIPE_W < bird.x - BIRD_R) {
           p.passed = true;
-          score++;
+          addPoints(1, bird.x + 26, bird.y - 20);
           sfx.score();
           haptic(15);
           spawnParticles(bird.x + 20, bird.y, 8, "#fff8b0", 0.55);
-          addFloater("+1", bird.x + 26, bird.y - 20, 22);
-          hudBest.textContent = Math.max(best, score);
-          if (score % 5 === 0) {
-            addFloater(score % 10 === 0 ? `${score} POINTS!` : "NICE FLYING!", W / 2, 150, 28, "#fff3a8");
-            announce(`${score} points!`);
-          }
         }
       }
-      pipes = pipes.filter((p) => p.x > -CAP_W - 10);
+      pipes = pipes.filter((p) => p.x > -CAP_W - 20);
+      for (const p of pipes) tryCollect(p);
 
-      // Collision — pipe bodies and their wider caps are checked separately.
       if (bird.y + BIRD_R >= groundY()) {
-        bird.y = groundY() - BIRD_R;
-        gameOver();
-      } else {
+        if (invuln > 0) {
+          bird.y = groundY() - BIRD_R;
+          bird.vy = Math.min(bird.vy, -120);
+        } else if (shield > 0) {
+          useShield(null);
+          bird.y = groundY() - BIRD_R - 10;
+          bird.vy = FLAP_V * 0.72;
+        } else {
+          bird.y = groundY() - BIRD_R;
+          gameOver();
+        }
+      } else if (invuln <= 0) {
         const capOverhang = (CAP_W - PIPE_W) / 2;
         for (const p of pipes) {
           const bodyX = bird.x + BIRD_R > p.x && bird.x - BIRD_R < p.x + PIPE_W;
           const capX = bird.x + BIRD_R > p.x - capOverhang &&
                        bird.x - BIRD_R < p.x + PIPE_W + capOverhang;
           const gapBottom = p.top + p.gap;
-
           const topBody = bodyX && bird.y - BIRD_R < p.top - CAP_H;
-          const topCap = capX && bird.y - BIRD_R < p.top &&
-                         bird.y + BIRD_R > p.top - CAP_H;
-          const bottomCap = capX && bird.y + BIRD_R > gapBottom &&
-                            bird.y - BIRD_R < gapBottom + CAP_H;
+          const topCap = capX && bird.y - BIRD_R < p.top && bird.y + BIRD_R > p.top - CAP_H;
+          const bottomCap = capX && bird.y + BIRD_R > gapBottom && bird.y - BIRD_R < gapBottom + CAP_H;
           const bottomBody = bodyX && bird.y + BIRD_R > gapBottom + CAP_H;
-
           if (topBody || topCap || bottomCap || bottomBody) {
-            gameOver();
+            if (shield > 0) useShield(p);
+            else gameOver();
             break;
           }
         }
@@ -673,7 +1024,6 @@
       p.y += p.vy * dt;
     }
     particles = particles.filter((p) => p.life > 0);
-
     for (const f of floaters) {
       f.life -= dt;
       f.y -= dt * 34;
@@ -681,209 +1031,502 @@
     floaters = floaters.filter((f) => f.life > 0);
   }
 
-  // ---------- Rendering ----------
-  function drawBackground() {
+  function roundedRect(x, y, w, h, r) {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function drawBackground(theme, cycle, phase) {
     const sky = ctx.createLinearGradient(0, 0, 0, groundY());
-    sky.addColorStop(0, "#4ec0ca");
-    sky.addColorStop(0.65, "#8fe0d4");
-    sky.addColorStop(1, "#d8f0c0");
+    sky.addColorStop(0, cycle.sky[0]);
+    sky.addColorStop(0.58, cycle.sky[1]);
+    sky.addColorStop(1, cycle.sky[2]);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, groundY());
 
-    // Sun glow
-    const sun = ctx.createRadialGradient(400, 90, 5, 400, 90, 90);
-    sun.addColorStop(0, "rgba(255,248,200,0.8)");
-    sun.addColorStop(1, "rgba(255,248,200,0)");
-    ctx.fillStyle = sun;
-    ctx.fillRect(300, -10, 200, 200);
-
-    for (const c of clouds) drawCloud(c);
-    drawHills();
+    const bodies = bodiesFor(phase);
+    if (bodies.sun) drawSun(bodies.sun.x, bodies.sun.y, Math.max(0, 1 - cycle.night * 1.2), theme.sun);
+    if (bodies.moon) drawMoon(bodies.moon.x, bodies.moon.y, Math.min(1, cycle.night * 1.25));
+    drawStars(cycle.night);
+    for (const c of clouds) if (c.layer === 0) drawCloud(c, cycle.night);
+    drawHills(lerpHex(theme.hillFar, theme.hillNightFar, cycle.night), groundY() - 78, 58, 230, 0.16);
+    for (const c of clouds) if (c.layer === 1) drawCloud(c, cycle.night);
+    drawHills(lerpHex(theme.hillNear, theme.hillNightNear, cycle.night), groundY() - 26, 22, 156, 0.38);
+    drawSkyline(lerpHex(theme.hillNightNear, "#070b12", 0.4), Math.max(0, cycle.night - 0.15));
   }
 
-  function drawCloud(c) {
-    const s = c.s;
+  function drawSun(x, y, alpha, color) {
+    if (alpha <= 0.02) return;
     ctx.save();
-    ctx.globalAlpha = 0.75;
-    ctx.fillStyle = "#ffffff";
-    ctx.translate(c.x, c.y);
-    ctx.scale(s, s);
+    ctx.translate(x, y);
+    if (!reduceMotion) {
+      ctx.save();
+      ctx.rotate(time * 0.12);
+      ctx.globalAlpha = 0.28 * alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      for (let i = 0; i < 10; i++) {
+        ctx.rotate(Math.PI / 5);
+        ctx.beginPath();
+        ctx.moveTo(26, 0);
+        ctx.lineTo(44, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = alpha;
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 72);
+    glow.addColorStop(0, "#fffef2");
+    glow.addColorStop(0.32, color);
+    glow.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(0, 0, 22, Math.PI * 0.5, Math.PI * 1.5);
-    ctx.arc(24, -8, 28, Math.PI, Math.PI * 2);
-    ctx.arc(56, 0, 20, Math.PI * 1.5, Math.PI * 0.5);
+    ctx.arc(0, 0, 72, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff8dc";
+    ctx.beginPath();
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawMoon(x, y, alpha) {
+    if (alpha <= 0.02) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const glow = ctx.createRadialGradient(x, y, 4, x, y, 46);
+    glow.addColorStop(0, "rgba(255,248,220,0.5)");
+    glow.addColorStop(1, "rgba(255,248,220,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, 46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f7f3dc";
+    ctx.beginPath();
+    ctx.arc(x, y, 15, 0.6, Math.PI * 2 - 0.35, false);
+    ctx.arc(x + 7, y - 2, 12, Math.PI * 2 - 0.75, 0.9, true);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
   }
 
-  function drawHills() {
-    const layers = [
-      { color: "#a8d98a", y: groundY() - 46, amp: 26, len: 210, off: 0.12 },
-      { color: "#7fc46b", y: groundY() - 24, amp: 20, len: 160, off: 0.28 }
-    ];
-    for (const l of layers) {
-      ctx.fillStyle = l.color;
+  function drawStars(night) {
+    if (night < 0.08) return;
+    ctx.save();
+    ctx.fillStyle = "#fff";
+    for (const s of stars) {
+      const tw = reduceMotion ? 0.75 : 0.45 + Math.sin(time * 2.2 + s.p) * 0.55;
+      ctx.globalAlpha = Math.max(0, night * tw);
       ctx.beginPath();
-      ctx.moveTo(0, groundY());
-      const shift = (groundOffset * l.off * 3) % l.len;
-      for (let x = -l.len; x <= W + l.len; x += l.len) {
-        const cx = x + shift;
-        ctx.quadraticCurveTo(cx + l.len * 0.25, l.y - l.amp * 2, cx + l.len * 0.5, l.y);
-        ctx.quadraticCurveTo(cx + l.len * 0.75, l.y - l.amp * 1.5, cx + l.len, l.y);
-      }
-      ctx.lineTo(W, groundY());
-      ctx.closePath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
-  }
-
-  function drawPipe(p) {
-    const topH = p.top;
-    const bottomY = p.top + p.gap;
-    const bodyGrad = ctx.createLinearGradient(p.x, 0, p.x + PIPE_W, 0);
-    bodyGrad.addColorStop(0, "#3e8e25");
-    bodyGrad.addColorStop(0.18, "#7fd34a");
-    bodyGrad.addColorStop(0.5, "#a7e85e");
-    bodyGrad.addColorStop(0.82, "#5fae32");
-    bodyGrad.addColorStop(1, "#2f7a1c");
-    const capGrad = ctx.createLinearGradient(0, 0, 0, CAP_H);
-    capGrad.addColorStop(0, "#a7e85e");
-    capGrad.addColorStop(0.5, "#7fd34a");
-    capGrad.addColorStop(1, "#3e8e25");
-
-    ctx.save();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#255616";
-
-    // Top pipe body + cap
-    ctx.fillStyle = bodyGrad;
-    ctx.fillRect(p.x, 0, PIPE_W, topH);
-    ctx.strokeRect(p.x, -4, PIPE_W, topH + 4);
-    ctx.fillStyle = capGrad;
-    ctx.fillRect(p.x - (CAP_W - PIPE_W) / 2, topH - CAP_H, CAP_W, CAP_H);
-    ctx.strokeRect(p.x - (CAP_W - PIPE_W) / 2, topH - CAP_H, CAP_W, CAP_H);
-
-    // Bottom pipe body + cap
-    ctx.fillStyle = bodyGrad;
-    ctx.fillRect(p.x, bottomY, PIPE_W, groundY() - bottomY);
-    ctx.strokeRect(p.x, bottomY, PIPE_W, groundY() - bottomY);
-    ctx.fillStyle = capGrad;
-    ctx.fillRect(p.x - (CAP_W - PIPE_W) / 2, bottomY, CAP_W, CAP_H);
-    ctx.strokeRect(p.x - (CAP_W - PIPE_W) / 2, bottomY, CAP_W, CAP_H);
-
-    // Highlights
-    ctx.fillStyle = "rgba(255,255,255,0.18)";
-    ctx.fillRect(p.x + 12, 0, 8, topH - CAP_H);
-    ctx.fillRect(p.x + 12, bottomY + CAP_H, 8, groundY() - bottomY - CAP_H);
     ctx.restore();
   }
 
-  function drawGround() {
-    const y = groundY();
-    ctx.fillStyle = "#ded895";
-    ctx.fillRect(0, y, W, GROUND_H);
-    ctx.fillStyle = "#c9c27c";
-    for (let x = -groundOffset; x < W + 48; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, y + 30);
-      ctx.lineTo(x + 24, y + 30);
-      ctx.lineTo(x + 10, y + 44);
-      ctx.lineTo(x - 14, y + 44);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.fillStyle = "#7ac04b";
-    ctx.fillRect(0, y, W, 12);
-    ctx.fillStyle = "#5a9d36";
-    for (let x = -groundOffset; x < W + 32; x += 32) {
-      ctx.beginPath();
-      ctx.moveTo(x, y + 12);
-      ctx.lineTo(x + 8, y + 4);
-      ctx.lineTo(x + 16, y + 12);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.fillStyle = "#4b832c";
-    ctx.fillRect(0, y + 12, W, 4);
+  function drawCloud(c, night) {
+    ctx.save();
+    ctx.globalAlpha = 0.88 - night * 0.32;
+    ctx.translate(c.x, c.y);
+    ctx.scale(c.s, c.s);
+    ctx.fillStyle = lerpHex("#ffffff", "#93a6c2", Math.min(1, night * 0.9));
+    ctx.beginPath();
+    ctx.arc(0, 8, 16, 0, Math.PI * 2);
+    ctx.arc(18, 2, 22, 0, Math.PI * 2);
+    ctx.arc(40, 8, 15, 0, Math.PI * 2);
+    ctx.arc(24, -10, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = lerpHex("#e7eef3", "#6d809c", Math.min(1, night * 0.9));
+    ctx.beginPath();
+    ctx.ellipse(20, 16, 26, 7, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.restore();
   }
 
-  function drawBird() {
+  function drawHills(color, baseline, amp, len, factor) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const shift = (groundOffset * factor) % len;
+    let started = false;
+    for (let x = -len * 2; x <= W + len * 2; x += len) {
+      const cx = x - shift;
+      if (!started) {
+        ctx.moveTo(cx, groundY());
+        started = true;
+      }
+      ctx.quadraticCurveTo(cx + len * 0.28, baseline - amp, cx + len * 0.5, baseline);
+      ctx.quadraticCurveTo(cx + len * 0.76, baseline - amp * 0.62, cx + len, baseline);
+    }
+    ctx.lineTo(W + 30, groundY());
+    ctx.lineTo(-30, groundY());
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawSkyline(color, alpha) {
+    if (alpha < 0.04) return;
+    ctx.save();
+    const unit = 36;
+    const shift = (groundOffset * 0.22) % unit;
+    const base = groundY();
+    let i = 0;
+    for (let x = -shift - unit; x < W + unit; x += unit) {
+      const h = BUILDINGS[i % BUILDINGS.length];
+      ctx.globalAlpha = Math.min(0.5, alpha);
+      ctx.fillStyle = color;
+      ctx.fillRect(x, base - h, 26, h);
+      ctx.globalAlpha = Math.min(0.35, alpha * 0.7);
+      ctx.fillStyle = "rgba(255, 214, 140, 0.85)";
+      for (let wy = base - h + 7; wy < base - 8; wy += 11) {
+        ctx.fillRect(x + 5, wy, 4, 3);
+        ctx.fillRect(x + 15, wy, 4, 3);
+      }
+      i += 1;
+    }
+    ctx.restore();
+  }
+
+  function drawPipeBody(x, y, h, theme) {
+    if (h <= 1) return;
+    const grad = ctx.createLinearGradient(x, 0, x + PIPE_W, 0);
+    grad.addColorStop(0, theme.pipe.dark);
+    grad.addColorStop(0.2, theme.pipe.mid);
+    grad.addColorStop(0.46, theme.pipe.light);
+    grad.addColorStop(0.78, theme.pipe.mid);
+    grad.addColorStop(1, theme.pipe.dark);
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, PIPE_W, h);
+    ctx.strokeStyle = theme.pipe.edge;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x + 1.5, y, PIPE_W - 3, h);
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.fillRect(x + 9, y, 6, h);
+    ctx.fillStyle = "rgba(0,0,0,0.14)";
+    ctx.fillRect(x + PIPE_W - 11, y, 7, h);
+    ctx.fillStyle = "rgba(0,0,0,0.08)";
+    for (let yy = y + 16; yy < y + h - 6; yy += 24) ctx.fillRect(x + 4, yy, PIPE_W - 8, 2);
+  }
+
+  function drawCap(x, y, theme) {
+    const capX = x - (CAP_W - PIPE_W) / 2;
+    const grad = ctx.createLinearGradient(capX, y, capX, y + CAP_H);
+    grad.addColorStop(0, theme.pipe.hi);
+    grad.addColorStop(0.42, theme.pipe.light);
+    grad.addColorStop(1, theme.pipe.mid);
+    ctx.fillStyle = grad;
+    roundedRect(capX, y, CAP_W, CAP_H, 7);
+    ctx.fill();
+    ctx.strokeStyle = theme.pipe.edge;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.32)";
+    roundedRect(capX + 7, y + 4, CAP_W - 14, 5, 3);
+    ctx.fill();
+    for (const rx of [capX + 14, capX + CAP_W - 14]) {
+      ctx.fillStyle = theme.pipe.edge;
+      ctx.beginPath();
+      ctx.arc(rx, y + CAP_H * 0.58, 3.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath();
+      ctx.arc(rx - 0.8, y + CAP_H * 0.58 - 0.8, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPipe(p, theme) {
+    ctx.save();
+    drawPipeBody(p.x, 0, p.top - CAP_H, theme);
+    drawCap(p.x, p.top - CAP_H, theme);
+    const bottomY = p.top + p.gap;
+    drawPipeBody(p.x, bottomY + CAP_H, groundY() - bottomY - CAP_H, theme);
+    drawCap(p.x, bottomY, theme);
+    ctx.restore();
+  }
+
+  function fillStar(x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const outer = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+      const inner = outer + Math.PI / 5;
+      const ox = x + Math.cos(outer) * r;
+      const oy = y + Math.sin(outer) * r;
+      if (i === 0) ctx.moveTo(ox, oy);
+      else ctx.lineTo(ox, oy);
+      ctx.lineTo(x + Math.cos(inner) * r * 0.42, y + Math.sin(inner) * r * 0.42);
+    }
+    ctx.closePath();
+  }
+
+  function drawPowerup(p) {
+    if (!p.powerup || p.powerup.taken) return;
+    const spec = POWER[p.powerup.kind];
+    const pos = powerupCenter(p);
+    const pulse = 1 + Math.sin(time * 5 + p.powerup.bob) * 0.06;
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.scale(pulse, pulse);
+    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+    glow.addColorStop(0, spec.glow);
+    glow.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fffef8";
+    ctx.strokeStyle = spec.color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = spec.color;
+    if (p.powerup.kind === "bonus") {
+      fillStar(0, 0.5, 7.2);
+      ctx.fill();
+    } else if (p.powerup.kind === "shield") {
+      ctx.beginPath();
+      ctx.moveTo(0, -7.2);
+      ctx.lineTo(6.4, -4.2);
+      ctx.lineTo(5.4, 2.6);
+      ctx.quadraticCurveTo(0, 8, -5.4, 2.6);
+      ctx.lineTo(-6.4, -4.2);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.lineWidth = 2.3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 0.4, 5.6, 0.4, Math.PI * 1.65);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(3.6, -4.8);
+      ctx.lineTo(6.8, -3.1);
+      ctx.lineTo(3.8, -1.4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGround(theme, night) {
+    const y = groundY();
+    const dirt = lerpHex(theme.ground, "#3a3428", night * 0.45);
+    const dirtDark = lerpHex(theme.groundDark, "#2a261e", night * 0.5);
+    const grass = lerpHex(theme.grass, "#1c4a32", night * 0.55);
+    const grassDark = lerpHex(theme.grassDark, "#143624", night * 0.55);
+    const grad = ctx.createLinearGradient(0, y, 0, H);
+    grad.addColorStop(0, dirt);
+    grad.addColorStop(1, dirtDark);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, y, W, GROUND_H);
+
+    const tile = 48;
+    const off = groundOffset % tile;
+    ctx.fillStyle = dirtDark;
+    for (let x = -off; x < W + tile; x += tile) {
+      ctx.beginPath();
+      ctx.moveTo(x, y + 28);
+      ctx.lineTo(x + 22, y + 28);
+      ctx.lineTo(x + 8, y + 42);
+      ctx.lineTo(x - 14, y + 42);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    for (let x = -off; x < W + tile; x += tile) {
+      ctx.beginPath();
+      ctx.arc(x + 30, y + 62, 2.1, 0, Math.PI * 2);
+      ctx.arc(x + 10, y + 80, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = grass;
+    ctx.fillRect(0, y, W, 14);
+    ctx.fillStyle = grassDark;
+    const blade = 16;
+    const boff = groundOffset % blade;
+    for (let x = -boff; x < W + blade; x += blade) {
+      ctx.beginPath();
+      ctx.moveTo(x, y + 14);
+      ctx.lineTo(x + 5, y + 2);
+      ctx.lineTo(x + 10, y + 14);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = lerpHex(grassDark, "#0e2418", night * 0.35);
+    ctx.fillRect(0, y + 14, W, 3);
+  }
+
+  function drawBirdShadow() {
+    const dist = groundY() - bird.y;
+    if (dist > 180) return;
+    ctx.save();
+    ctx.translate(bird.x, groundY() - 2);
+    ctx.scale(1, 0.32);
+    ctx.fillStyle = "rgba(0,0,0," + ((1 - dist / 180) * 0.22) + ")";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 16, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBird(theme) {
     ctx.save();
     ctx.translate(bird.x, bird.y);
     ctx.rotate(bird.rot);
-    const flapLift = bird.wing > 0 ? -10 * bird.wing : Math.sin(time * 12) * 2;
+    const flapping = bird.wing > 0;
+    const wingAngle = state === "dying"
+      ? 0.85
+      : flapping
+        ? -1.15 * bird.wing
+        : (reduceMotion ? -0.15 : Math.sin(time * 14) * 0.38);
 
-    // Tail
-    ctx.fillStyle = "#f1a91f";
-    ctx.strokeStyle = "#3d2b1f";
-    ctx.lineWidth = 2.5;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#2a2118";
+    ctx.lineWidth = 2.3;
+
+    ctx.fillStyle = theme.tail;
     ctx.beginPath();
-    ctx.moveTo(-12, 0);
-    ctx.lineTo(-26, -9);
-    ctx.lineTo(-23, 3);
-    ctx.lineTo(-27, 10);
+    ctx.moveTo(-10, -1);
+    ctx.lineTo(-26, -10);
+    ctx.lineTo(-18, 1);
+    ctx.lineTo(-28, 5);
+    ctx.lineTo(-16, 5);
+    ctx.lineTo(-24, 12);
+    ctx.lineTo(-8, 6);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Body
-    const bodyGrad = ctx.createLinearGradient(0, -16, 0, 16);
-    bodyGrad.addColorStop(0, "#ffe875");
-    bodyGrad.addColorStop(1, "#ffbf28");
-    ctx.fillStyle = bodyGrad;
+    const body = ctx.createLinearGradient(0, -15, 2, 15);
+    body.addColorStop(0, theme.birdTop);
+    body.addColorStop(0.62, theme.birdTop);
+    body.addColorStop(1, theme.birdBot);
+    ctx.fillStyle = body;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 19, 15, 0, 0, Math.PI * 2);
+    ctx.ellipse(2, 1, 18, 14, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Belly
-    ctx.fillStyle = "#fff6d8";
+    ctx.fillStyle = theme.belly;
     ctx.beginPath();
-    ctx.ellipse(-1, 7, 12, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(2, 7, 9, 5.5, 0, 0, Math.PI);
     ctx.fill();
 
-    // Wing
-    ctx.fillStyle = "#fff9e8";
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
     ctx.beginPath();
-    ctx.ellipse(-4, 2 + flapLift, 11, 7, -0.25 + flapLift * 0.04, 0, Math.PI * 2);
+    ctx.ellipse(-1, -5, 5, 2.2, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(-2, 3);
+    ctx.rotate(wingAngle);
+    ctx.fillStyle = theme.wing;
+    ctx.beginPath();
+    ctx.moveTo(3, -1);
+    ctx.quadraticCurveTo(-8, -12, -20, -1);
+    ctx.quadraticCurveTo(-12, 8, 5, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-1, 1);
+    ctx.quadraticCurveTo(-10, -1, -15, 3);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = theme.birdTop;
+    ctx.beginPath();
+    ctx.moveTo(1, -11);
+    ctx.lineTo(5, -19);
+    ctx.lineTo(9, -10);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Eye white
     ctx.fillStyle = "#fff";
     ctx.beginPath();
-    ctx.arc(9, -7, 6.2, 0, Math.PI * 2);
+    ctx.arc(8.5, -4.5, 5.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.lineWidth = 2;
     ctx.stroke();
-    // Pupil
-    ctx.fillStyle = "#2b1d14";
+    ctx.lineWidth = 2.3;
+    const look = Math.max(-1.3, Math.min(1.4, bird.vy / 420));
+    ctx.fillStyle = "#24180f";
     ctx.beginPath();
-    ctx.arc(11, -7, 2.6, 0, Math.PI * 2);
+    ctx.arc(9.8, -4.3 + look, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(10.5, -5.1 + look, 0.85, 0, Math.PI * 2);
     ctx.fill();
 
-    // Beak
-    ctx.fillStyle = "#ff7b32";
+    ctx.fillStyle = theme.beak;
     ctx.beginPath();
-    ctx.moveTo(16, -1);
-    ctx.lineTo(29, 2);
-    ctx.lineTo(16, 7);
+    ctx.moveTo(12, -0.5);
+    ctx.lineTo(28, 2.2);
+    ctx.lineTo(12, 5.4);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(13, 2.6);
+    ctx.lineTo(23, 3.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawShield() {
+    if (shield <= 0 && invuln <= 0) return;
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.globalAlpha = shield > 0 ? 0.9 : Math.max(0.15, invuln);
+    ctx.strokeStyle = "#7fd4ff";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 5]);
+    ctx.rotate(reduceMotion ? 0 : time * 1.5);
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 1.65);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(210, 242, 255, 0.8)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
   function drawScore() {
     if (state === "ready" || state === "over") return;
+    const text = String(score);
     ctx.save();
-    ctx.font = "900 54px 'Trebuchet MS', sans-serif";
+    ctx.font = "900 48px 'Trebuchet MS', sans-serif";
     ctx.textAlign = "center";
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = "rgba(61,43,31,0.75)";
-    ctx.strokeText(String(score), W / 2, 92);
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    const x = W / 2;
+    const y = 74;
+    const width = Math.max(72, ctx.measureText(text).width + 34);
+    ctx.fillStyle = "rgba(255, 248, 220, 0.88)";
+    roundedRect(x - width / 2, y - 26, width, 50, 16);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(42, 33, 24, 0.55)";
+    ctx.stroke();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "rgba(32, 24, 18, 0.72)";
+    ctx.strokeText(text, x, y + 2);
     ctx.fillStyle = "#fff8dc";
-    ctx.fillText(String(score), W / 2, 92);
+    ctx.fillText(text, x, y + 2);
     ctx.restore();
   }
 
@@ -903,11 +1546,10 @@
     ctx.textAlign = "center";
     ctx.lineJoin = "round";
     for (const f of floaters) {
-      const progress = f.life / f.maxLife;
-      ctx.globalAlpha = Math.min(1, progress * 2);
-      ctx.font = `900 ${f.size}px 'Trebuchet MS', sans-serif`;
+      ctx.globalAlpha = Math.min(1, (f.life / f.maxLife) * 1.6);
+      ctx.font = "900 " + f.size + "px 'Trebuchet MS', sans-serif";
       ctx.lineWidth = 6;
-      ctx.strokeStyle = "rgba(61,43,31,0.65)";
+      ctx.strokeStyle = "rgba(42, 33, 24, 0.62)";
       ctx.strokeText(f.text, f.x, f.y);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, f.x, f.y);
@@ -915,18 +1557,60 @@
     ctx.restore();
   }
 
+  function drawSlowTint() {
+    ctx.save();
+    ctx.fillStyle = "rgba(124, 92, 210, 0.08)";
+    ctx.fillRect(0, 0, W, H);
+    if (!reduceMotion) {
+      ctx.globalAlpha = 0.2;
+      ctx.strokeStyle = "#f4eeff";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      const drift = (time * 80) % 90;
+      for (let i = 0; i < 5; i++) {
+        const x = ((i * 84 - drift) % (W + 70)) - 30;
+        ctx.beginPath();
+        ctx.moveTo(x, 90 + i * 100);
+        ctx.lineTo(x + 34, 90 + i * 100);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawVignette(night) {
+    const g = ctx.createRadialGradient(W / 2, H * 0.42, H * 0.28, W / 2, H * 0.45, H * 0.72);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(0,0,0," + (0.08 + night * 0.2) + ")");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
   function render() {
+    const theme = currentTheme();
+    const phase = cyclePhase();
+    const cycle = sampleCycle(theme, phase);
+    syncPageSky(cycle.sky[0], shadeRgb(cycle.sky[0], 0.22 + cycle.night * 0.28));
+    refreshHud(cycle.name);
+    maybeAnnounceCycle(cycle.name);
+
     ctx.clearRect(0, 0, W, H);
-    drawBackground();
-    for (const p of pipes) drawPipe(p);
-    drawGround();
-    if (state !== "ready") drawBird();
+    drawBackground(theme, cycle, phase);
+    for (const p of pipes) drawPipe(p, theme);
+    for (const p of pipes) drawPowerup(p);
+    drawGround(theme, cycle.night);
+    if (state !== "ready") {
+      drawBirdShadow();
+      drawBird(theme);
+      drawShield();
+    }
     drawParticles();
+    if (slowTimer > 0 && state !== "ready") drawSlowTint();
+    drawVignette(cycle.night);
     drawScore();
     drawFloaters();
   }
 
-  // ---------- Loop ----------
   function frame(ts) {
     if (!lastTs) lastTs = ts;
     let dt = (ts - lastTs) / 1000;
@@ -937,6 +1621,7 @@
     requestAnimationFrame(frame);
   }
 
+  applyTheme(themeId);
   reset();
   showStart();
   requestAnimationFrame(frame);

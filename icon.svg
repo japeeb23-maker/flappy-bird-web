@@ -1,13 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="96" fill="#4ec0ca"/>
-  <g stroke="#3d2b1f" stroke-linejoin="round">
-    <rect x="362" y="300" width="86" height="212" fill="#7fd34a" stroke-width="12"/>
-    <rect x="344" y="286" width="122" height="34" fill="#a7e85e" stroke-width="12"/>
-    <path d="M126 262 L58 226 L72 270 L52 306 Z" fill="#f1a91f" stroke-width="12"/>
-    <ellipse cx="212" cy="252" rx="118" ry="94" fill="#ffd83d" stroke-width="14"/>
-    <ellipse cx="180" cy="278" rx="62" ry="38" fill="#fff9e8" stroke-width="12"/>
-    <circle cx="274" cy="208" r="38" fill="#fff" stroke-width="12"/>
-    <circle cx="286" cy="208" r="15" fill="#2b1d14" stroke="none"/>
-    <path d="M322 246 L406 262 L322 292 Z" fill="#ff7b32" stroke-width="12"/>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#67d0dc"/>
+      <stop offset="1" stop-color="#b7ebc4"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe56a"/>
+      <stop offset="1" stop-color="#ffb01f"/>
+    </linearGradient>
+    <linearGradient id="pipe" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f7a1c"/>
+      <stop offset="0.45" stop-color="#b6ef6a"/>
+      <stop offset="1" stop-color="#2f7a1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#sky)"/>
+  <circle cx="392" cy="118" r="78" fill="#fff6c8" opacity="0.35"/>
+  <circle cx="392" cy="118" r="46" fill="#fff6c8"/>
+  <g stroke="#1e4d12" stroke-width="12" stroke-linejoin="round">
+    <rect x="372" y="286" width="78" height="226" fill="url(#pipe)"/>
+    <rect x="352" y="268" width="118" height="36" rx="12" fill="#c6f57a"/>
+  </g>
+  <g stroke="#2a2118" stroke-linejoin="round" stroke-width="12">
+    <path d="M132 286 L62 246 L78 292 L54 332 Z" fill="#f0a020"/>
+    <ellipse cx="214" cy="268" rx="118" ry="92" fill="url(#body)"/>
+    <ellipse cx="196" cy="300" rx="62" ry="36" fill="#fff6d4" stroke="none"/>
+    <ellipse cx="168" cy="292" rx="46" ry="28" fill="#fffdf6"/>
+    <path d="M168 196 L188 154 L214 198 Z" fill="#ffe56a"/>
+    <circle cx="276" cy="228" r="36" fill="#fff"/>
+    <circle cx="288" cy="230" r="14" fill="#24180f" stroke="none"/>
+    <circle cx="294" cy="224" r="5" fill="#fff" stroke="none"/>
+    <path d="M318 258 L412 274 L318 304 Z" fill="#ff6a2a"/>
+    <path d="M318 300 L392 322 L318 332 Z" fill="#ff6a2a"/>
   </g>
 </svg>

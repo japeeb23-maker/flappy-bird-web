@@ -4,7 +4,9 @@ A dependency-free Flappy Bird game built with HTML5 Canvas, CSS, and vanilla Jav
 
 ## Play
 
-Open `index.html` in a browser, or serve the folder locally:
+Play online: [japeeb23-maker.github.io/flappy-bird-web](https://japeeb23-maker.github.io/flappy-bird-web/)
+
+Or open `index.html` in a browser, or serve the folder locally:
 
 ```bash
 npx serve .
@@ -17,6 +19,7 @@ npx serve .
 | Flap | Click, tap, `Space`, `↑`, or `W` |
 | Pause / resume | `P` or `Esc` (auto-pauses when you switch away) |
 | Toggle sound | 🔊 button in the footer |
+| Choose a theme | Theme chips on the start and pause screens |
 
 ## Cross-platform support
 
@@ -31,6 +34,10 @@ Runs in modern browsers on Windows, macOS, Linux, Android, and iOS, on desktop, 
 
 ## Features
 
+- Sharper bird, beveled pipes, layered clouds, hills, and a night skyline
+- Day/night cycle — dawn, day, dusk, and night shift as you play
+- Four themes: Classic, Sunset, Midnight, and Candy (saved on this device)
+- Power-ups in the pipe gaps: shield (one free hit), slow-mo, and a +3 bonus
 - Parallax background, scrolling ground, animated bird and pipes
 - Score tracking with a persistent personal best (`localStorage`)
 - Local top-10 leaderboard — one row per pilot with their best score and date
