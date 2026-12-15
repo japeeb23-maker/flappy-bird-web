@@ -197,7 +197,10 @@
       if (AC) audioCtx = new AC();
     }
     if (!audioCtx) return;
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx.state === "suspended") {
+      const pending = audioCtx.resume();
+      if (pending && typeof pending.then === "function") pending.then(syncMusic);
+    }
     if (!audioCtx.__unlocked) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -242,13 +245,149 @@
     saved: () => tone(480, 0.12, "triangle", 0.05, 920)
   };
 
+  const MUSIC_BPM = 108;
+  const MELODY = [
+    659, 523, 392, 523,
+    587, 523, 440, 523,
+    659, 784, 880, 784,
+    659, 587, 523, 392,
+    659, 523, 392, 330,
+    587, 440, 392, 330,
+    523, 587, 659, 784,
+    880, 659, 523, 392
+  ];
+  const BASS = [
+    131, null, 196, null,
+    110, null, 165, null,
+    98, null, 147, null,
+    131, null, 98, null,
+    131, null, 196, null,
+    110, null, 87, null,
+    98, null, 147, null,
+    131, null, 165, 98
+  ];
+
+  let musicGain = null;
+  let musicTimer = 0;
+  let musicStep = 0;
+  let musicNext = 0;
+  let musicOn = false;
+  let musicLevel = 0;
+
+  function musicStepDuration() {
+    const eighth = 60 / MUSIC_BPM / 2;
+    if (state === "playing" && slowTimer > 0) return eighth / SLOW_FACTOR;
+    return eighth;
+  }
+
+  function leadWave() {
+    if (themeId === "midnight") return "sine";
+    if (themeId === "sunset") return "triangle";
+    if (themeId === "candy") return "square";
+    return sampleCycle(currentTheme(), cyclePhase()).night > 0.55 ? "sine" : "square";
+  }
+
+  function ensureMusicBus() {
+    if (musicGain || !audioCtx) return;
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = 0.0001;
+    musicGain.connect(audioCtx.destination);
+  }
+
+  function musicNote(freq, t0, type, volume, duration) {
+    if (!freq || !musicGain || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.985), t0 + duration);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(volume, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(gain).connect(musicGain);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.02);
+  }
+
+  function musicHat(t0) {
+    if (!musicGain || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(1600, t0);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.011, t0 + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.035);
+    osc.connect(gain).connect(musicGain);
+    osc.start(t0);
+    osc.stop(t0 + 0.05);
+  }
+
+  function scheduleMusic() {
+    if (!musicOn || muted || !audioCtx) return;
+    const horizon = audioCtx.currentTime + 0.2;
+    while (musicNext < horizon) {
+      const dur = musicStepDuration() * 0.9;
+      musicNote(MELODY[musicStep % MELODY.length], musicNext, leadWave(), 0.05, dur);
+      musicNote(BASS[musicStep % BASS.length], musicNext, "triangle", 0.038, dur * 1.3);
+      if (musicStep % 2 === 1) musicHat(musicNext);
+      musicNext += musicStepDuration();
+      musicStep++;
+    }
+    musicTimer = window.setTimeout(scheduleMusic, 50);
+  }
+
+  function musicTarget() {
+    if (state === "playing") return 0.92;
+    if (state === "dying") return 0.38;
+    return 0.64;
+  }
+
+  function setMusicLevel(level) {
+    if (!musicGain || !audioCtx) return;
+    if (Math.abs(level - musicLevel) < 0.02) return;
+    musicLevel = level;
+    const now = audioCtx.currentTime;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(Math.max(0.0001, musicGain.gain.value), now);
+    musicGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, level), now + 0.16);
+  }
+
+  function stopMusic() {
+    musicOn = false;
+    if (musicTimer) {
+      window.clearTimeout(musicTimer);
+      musicTimer = 0;
+    }
+    setMusicLevel(0.0001);
+  }
+
+  function startMusic() {
+    if (musicOn || muted || !audioCtx) return;
+    ensureMusicBus();
+    musicOn = true;
+    if (musicNext < audioCtx.currentTime + 0.02) musicNext = audioCtx.currentTime + 0.05;
+    scheduleMusic();
+    setMusicLevel(musicTarget());
+  }
+
+  function syncMusic() {
+    if (muted || state === "paused" || !audioCtx || audioCtx.state === "suspended") {
+      stopMusic();
+      return;
+    }
+    startMusic();
+    setMusicLevel(musicTarget());
+  }
+
   soundBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     e.currentTarget.blur();
     muted = !muted;
     soundBtn.textContent = muted ? "🔇" : "🔊";
-    soundBtn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
-    if (!muted) { ensureAudio(); sfx.start(); }
+    soundBtn.setAttribute("aria-label", muted ? "Unmute sound and music" : "Mute sound and music");
+    if (muted) syncMusic();
+    else { ensureAudio(); syncMusic(); sfx.start(); }
   });
 
   let best = 0;
@@ -694,6 +833,7 @@
     pauseBtn.setAttribute("aria-label", "Pause game");
     hudBest.textContent = String(best);
     announce("Game started. Fly through the pipes.");
+    syncMusic();
     sfx.start();
     flap();
   }
@@ -717,6 +857,7 @@
     hudBest.textContent = String(best);
     newBestEl.hidden = !isBest || score === 0;
     announce("Game over. Score " + score + ". Best " + best + ".");
+    syncMusic();
 
     let rank = "none";
     let icon = "★";
@@ -748,6 +889,7 @@
     overlay.classList.remove("hidden");
     overCard.classList.remove("hidden");
     startCard.classList.add("hidden");
+    syncMusic();
   }
 
   function flap() {
@@ -822,6 +964,7 @@
       showPauseChrome();
       announce("Game paused.");
     }
+    syncMusic();
   }
 
   function handleFlapInput(e) {
@@ -902,7 +1045,7 @@
     if (e.target === canvas || shell.contains(e.target)) e.preventDefault();
   });
 
-  const unlockOnce = () => { ensureAudio(); window.removeEventListener("keydown", unlockOnce); };
+  const unlockOnce = () => { ensureAudio(); syncMusic(); window.removeEventListener("keydown", unlockOnce); };
   window.addEventListener("keydown", unlockOnce, { once: true });
 
   window.addEventListener("keydown", (e) => {
@@ -929,6 +1072,7 @@
       prevState = state;
       state = "paused";
       showPauseChrome();
+      syncMusic();
     }
   }
   document.addEventListener("visibilitychange", () => {
