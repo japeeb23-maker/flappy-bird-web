@@ -4,7 +4,9 @@ A dependency-free Flappy Bird game built with HTML5 Canvas, CSS, and vanilla Jav
 
 ## Play
 
-Play online: [japeeb23-maker.github.io/flappy-bird-web](https://japeeb23-maker.github.io/flappy-bird-web/)
+To publish it, open **Settings → Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`. After the first build, play at:
+
+[japeeb23-maker.github.io/flappy-bird-web](https://japeeb23-maker.github.io/flappy-bird-web/)
 
 Or open `index.html` in a browser, or serve the folder locally:
 
